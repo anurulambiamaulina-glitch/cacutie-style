@@ -451,3 +451,24 @@ nav.main a.on,nav.main a[aria-current],nav.main a.active{background:none;color:v
   nav.main a{font-size:.8rem;letter-spacing:.04em}
   .lang button,.themesw button{min-height:26px;font-size:.75rem}
 }
+
+/* ===== Palet krem Cacutie + huruf lebih berkarakter ===== */
+:root{--bg:#F7F1E8;--bg2:#F0E6D8;--surface:#FFFFFF;--surface2:#FBF6EE;--text:#3A2620;--text2:#6B5348;--line:#E6D8C6;--line2:#CDB79C;
+  --primary:#4A3028;--primary-hover:#6B4635;--accent:#7A543F;--soft:#E8D8C5;--hot:#7A543F;
+  --serif:"Fraunces","Georgia",serif;--sans:"Jost","DM Sans","Segoe UI",system-ui,sans-serif}
+html[data-theme="dark"]{--hot:#A9714F}
+body{font-size:17px}
+h1,h2,h3{font-weight:500;letter-spacing:-.01em}
+.mblock h1{font:500 clamp(2rem,4vw,3.6rem)/1.05 var(--serif);text-transform:none;letter-spacing:-.02em}
+.mblock p{font-family:var(--serif);font-style:italic;font-size:clamp(1rem,1.5vw,1.25rem)}
+.meye{font-family:var(--sans);letter-spacing:.22em;font-weight:500}
+.btn,.mbtn{font-family:var(--sans);font-weight:500;letter-spacing:.14em}
+nav.main a{font-weight:500;letter-spacing:.14em;font-size:.78rem}
+.sechead h2{font:400 clamp(1.6rem,3vw,2.3rem) var(--serif)}
+.pcard h3{font-family:var(--sans);font-weight:400;font-size:1.02rem}
+.pcard .price{font-family:var(--serif);font-weight:600}
+.cattile b{font-family:var(--serif);font-weight:500;font-size:1.1rem}
+.cattile .box{font-family:var(--serif);font-weight:500;letter-spacing:.18em}
+.logo .lt{font-family:var(--serif);font-weight:600}
+.tag{font-family:var(--sans);font-weight:500;letter-spacing:.08em}
+.annc{background:var(--primary)}
