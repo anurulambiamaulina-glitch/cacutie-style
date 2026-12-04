@@ -171,11 +171,16 @@ const imgSrc = u => { u = String(u || ""); const m = u.match(/drive\.google\.com
 const imgList = p => String(p.gambar || "").split("|").map(s => s.trim()).filter(Boolean);
 function imgHtml(p) { const l = imgList(p); return l.length ? `<img src="${esc(imgSrc(l[0]))}" alt="${esc(pn(p))}" loading="lazy" data-ph="${esc(pn(p))}">` : `<div class="ph">${esc(pn(p))}</div>`; }
 document.addEventListener("error", e => { const x = e.target; if (x && x.tagName === "IMG" && x.dataset.ph) { const d = document.createElement("div"); d.className = "ph"; d.textContent = x.dataset.ph; x.replaceWith(d); } }, true);
+const SW = { hitam: "#1c1c1c", putih: "#f4f4f2", krem: "#efe3cc", cream: "#efe3cc", beige: "#d9c7a8", cokelat: "#7a543f", coklat: "#7a543f", mocha: "#8b6a58", biru: "#4a6fa5", navy: "#2b3a5c", denim: "#5b7fa8", abu: "#9a9a9a", "abu-abu": "#9a9a9a", hijau: "#4f7a4f", olive: "#6b6b3a", merah: "#b3262e", maroon: "#6d2330", pink: "#e8b4bc", kuning: "#e8cf6a", ungu: "#7a5aa6", oranye: "#e08a3c" };
+function swatches(p) {
+  const names = [...new Set(p.varian.map(v => String(v.warna)))], dot = n => `<i title="${esc(cn(n))}" style="background:${SW[n.toLowerCase().trim()] || "#c9c4bd"}"></i>`;
+  return `<div class="sw">${names.slice(0, 5).map(dot).join("")}${names.length > 5 ? `<em>+${names.length - 5}</em>` : ""}</div>`;
+}
 function pcard(p) {
-  const soldout = p.stok_total <= 0, warna = new Set(p.varian.map(v => v.warna)).size, n = imgList(p).length;
+  const soldout = p.stok_total <= 0, n = imgList(p).length;
   return `<a class="pcard" href="#/produk/${encodeURIComponent(p.id)}" aria-label="${esc(t("card.view", { name: pn(p) }))}">
     <div class="pimg">${imgHtml(p)}${soldout ? `<span class="tag soldout">${t("card.soldout")}</span>` : (p.label ? `<span class="tag">${esc(p.label)}</span>` : "")}${n > 1 ? `<span class="photos">${n} ${t("card.photos")}</span>` : ""}</div>
-    <div class="meta"><h3>${esc(pn(p))}</h3><div class="price">${rp(p.harga)}</div><div class="muted">${esc(t("cat." + p.kategori))} - ${warna} ${t("card.colors")}</div></div></a>`;
+    <div class="meta">${swatches(p)}<h3>${esc(pn(p))}</h3><div class="price">${rp(p.harga)}</div></div></a>`;
 }
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 const courier = id => (S.couriers || []).find(k => k.id === id);
@@ -255,16 +260,14 @@ function vHome() {
   const P = S.products, s = S.settings, m = freeMin();
   const feat = P.filter(p => p.label === "Bestseller").concat(P.filter(p => p.label !== "Bestseller")).slice(0, 4);
   const latest = P.slice().sort((a, b) => String(b.dibuat).localeCompare(String(a.dibuat))).slice(0, 4);
-  const hero = feat.concat(latest).filter((p, i, a) => a.indexOf(p) === i && imgList(p).length).slice(0, 3);
+  const hero = feat.concat(latest).filter((p, i, a) => a.indexOf(p) === i && imgList(p).length).slice(0, 6);
   const catImg = k => { const p = P.find(x => x.kategori === k && imgList(x).length); return p ? imgSrc(imgList(p)[0]) : ""; };
   const ads = (m > 0 ? [{ promo: true, tipe: "info", judul: t("ad.free.title"), teks: t("ad.free.text", { min: rp(m) }), tautan: "#/produk", tombol: t("hero.cta") }] : []).concat((S.ads || []).filter(a => a.tipe !== "mengambang"));
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const tile = (k, key) => `<a class="cattile" href="#/produk?kat=${k}">${catImg(k) ? `<img src="${esc(catImg(k))}" alt="" loading="lazy" data-ph="Cacutie">` : ""}<div><b>${t(key)}</b><span>${t("home.shopnow")}</span></div></a>`;
   show(`
-  <section class="hero2"><div class="wrap in"><div><span class="eyebrow">${t("hero.eyebrow")}</span><h1>${esc(s.nama_toko || "Cacutie Style")}</h1>
-    <p class="lead">${esc(s.slogan || "Your Style, Your Story.")} ${t("hero.sub")}</p>
-    <div class="heroact"><a class="btn" href="#/produk">${t("hero.cta")}</a><a class="btn ghost" href="#/produk?kat=Wanita">${t("hero.cta2")}</a></div></div>
-    <div class="collage" aria-hidden="true"><span class="blob"></span>${hero.map((p, i) => `<div class="cc c${i + 1}"><img src="${esc(imgSrc(imgList(p)[0]))}" alt="" data-ph="Cacutie"></div>`).join("")}</div></div></section>
+  <section class="mos"><div class="mgrid">${hero.map(p => `<a class="mc" href="#/produk/${encodeURIComponent(p.id)}" tabindex="-1" aria-hidden="true"><img src="${esc(imgSrc(imgList(p)[0]))}" alt="" data-ph="Cacutie"></a>`).join("")}</div>
+    <div class="mblock"><span class="meye">${t("hero.eyebrow")}</span><h1>${esc(s.nama_toko || "Cacutie Style")}</h1><p>${esc(s.slogan || "Your Style, Your Story.")}</p><a class="mbtn" href="#/produk">${t("hero.cta")}</a></div></section>
   <div class="wrap">
     <div class="trust">
       <div>${ic('<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>')}<span><b>${t("trust.1.t")}</b>${t("trust.1.d")}</span></div>
@@ -272,7 +275,7 @@ function vHome() {
       <div>${ic('<path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 10A8 8 0 006.3 6.3L4 10M4 14a8 8 0 0013.7 3.7L20 14"/>')}<span><b>${t("trust.3.t")}</b>${t("trust.3.d")}</span></div>
       <div>${ic('<path d="M21 12a8 8 0 01-11.9 7L4 20l1.1-4A8 8 0 1121 12z"/>')}<span><b>${t("trust.4.t")}</b>${t("trust.4.d")}</span></div></div>
     ${ads.length ? `<section class="section"><div class="ads">${ads.map(adHtml).join("")}</div></section>` : ""}
-    <section class="section"><div class="sechead"><h2>${t("home.cats")}</h2></div><div class="cats">${tile("Wanita", "nav.women")}${tile("Pria", "nav.men")}${tile("Aksesori", "nav.acc")}</div></section>
+    <section class="section"><div class="sechead"><h2>${t("home.cats")}</h2></div><div class="cats">${tile("Wanita", "nav.women")}${tile("Pria", "nav.men")}${tile("Aksesori", "nav.acc")}<a class="cattile sp new" href="#/produk"><span class="box">NEW</span><div><b>New Arrivals</b></div></a>${P.some(x => x.label === "Sale") ? `<a class="cattile sp red" href="#/produk?label=Sale"><span class="box">SALE</span><div><b>Sale</b></div></a>` : ""}</div></section>
     <section class="section"><div class="sechead"><h2>${t("home.featured")}</h2><a href="#/produk">${t("home.all")} &rarr;</a></div><div class="grid">${feat.map(pcard).join("")}</div></section>
     <section class="section"><div class="sechead"><h2>${t("home.latest")}</h2><a href="#/produk">${t("home.all")} &rarr;</a></div><div class="grid">${latest.map(pcard).join("")}</div></section>
   </div>`, true);
@@ -280,7 +283,7 @@ function vHome() {
 
 /* ---------- Katalog ---------- */
 function vCatalog(qs) {
-  const f = { q: qs.q || "", kat: qs.kat || "", urut: qs.urut || "", harga: qs.harga || "", stok: qs.stok === "1" };
+  const f = { q: qs.q || "", kat: qs.kat || "", label: qs.label || "", urut: qs.urut || "", harga: qs.harga || "", stok: qs.stok === "1" };
   const o = (v, label, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${label}</option>`;
   show(`<section class="section">${pageHead(`<span id="ctitle">${f.kat ? t("cat." + f.kat) : t("cat.title")}</span>`, { href: "#/" })}<div class="filters">
     <div><label for="fq">${t("cat.search")}</label><input id="fq" type="search" value="${esc(f.q)}" placeholder="${esc(t("cat.search.ph"))}"></div>
@@ -298,6 +301,7 @@ function vCatalog(qs) {
       if (f.harga) { const r = f.harga.split("-"), lo = Number(r[0]) || 0, hi = r[1] ? Number(r[1]) : Infinity; if (p.harga < lo || p.harga >= hi) return false; }
       return true;
     });
+    if (f.label) l.splice(0, l.length, ...l.filter(p => p.label === f.label));
     if (f.urut === "murah") l.sort((a, b) => a.harga - b.harga); else if (f.urut === "mahal") l.sort((a, b) => b.harga - a.harga);
     else l.sort((a, b) => String(b.dibuat).localeCompare(String(a.dibuat)));
     $("#count").textContent = t("cat.count", { n: l.length }); $("#ctitle").textContent = f.kat ? t("cat." + f.kat) : t("cat.title");
