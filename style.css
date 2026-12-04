@@ -334,8 +334,8 @@ footer ul{list-style:none;padding:0;margin:0}footer li{margin-bottom:8px;color:v
 .admin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
 .admin-tabs button{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line2);background:var(--surface);color:var(--text);cursor:pointer;font:inherit}
 .admin-tabs button[aria-selected=true]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
-.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
-.stat b{display:block;font:600 1.6rem var(--serif)}
+.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:18px}.stat{min-width:0;overflow:hidden;padding:16px 18px}
+.stat b{display:block;font:600 clamp(1.05rem,1.4vw + .6rem,1.5rem) var(--serif);line-height:1.2;overflow-wrap:anywhere;margin-top:4px}
 dialog{border:0;border-radius:var(--radius);padding:22px;max-width:min(680px,94vw);width:100%;background:var(--bg);color:var(--text);box-shadow:0 10px 40px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(20,12,9,.55)}
 .vrow{display:grid;grid-template-columns:1fr 1fr 80px auto auto;gap:6px;margin-bottom:8px;align-items:center}
@@ -357,3 +357,6 @@ dialog::backdrop{background:rgba(20,12,9,.55)}
 .page>.section{padding:0}
 #adm{max-width:1060px;padding-bottom:50px}
 .stat .muted{display:block;font-size:.8rem;margin-top:2px}
+
+.fly-img{position:fixed;z-index:9999;object-fit:cover;border-radius:12px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.icon-btn.bump{animation:bump .4s ease}@keyframes bump{40%{transform:scale(1.25)}}

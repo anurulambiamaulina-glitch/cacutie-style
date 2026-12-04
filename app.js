@@ -112,6 +112,19 @@ const getCart = () => { const c = load(CART_KEY, []); return Array.isArray(c) ? 
 function setCart(c) { save(CART_KEY, c); S.co.key = null; S.co.done = null; updateBadge(); }
 function updateBadge() { const n = getCart().reduce((a, x) => a + x.qty, 0), b = $("#cartCount"); b.textContent = n; b.hidden = !n; }
 const inCart = vid => (getCart().find(x => x.vid === vid) || { qty: 0 }).qty;
+const CX_REASONS = [["Salah memilih ukuran atau warna", "Chose the wrong size or color"], ["Salah alamat pengiriman", "Wrong shipping address"], ["Ingin mengubah pesanan", "Want to change the order"], ["Menemukan harga lebih murah", "Found a lower price"], ["Tidak jadi membeli", "Changed my mind"], ["Lainnya", "Other"]];
+function cxReason() { const v = $("#cxWhy").value, o = $("#cxOther").value.trim(); return v === "Lainnya" ? (o ? "Lainnya: " + o : "Lainnya") : v; }
+function flyToCart(from) {
+  const to = document.querySelector('a.icon-btn[href="#/keranjang"]'), img = from && from.querySelector("img");
+  if (!to || !img || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const a = img.getBoundingClientRect(), b = to.getBoundingClientRect(), s = 72;
+  const f = document.createElement("img"); f.src = img.currentSrc || img.src; f.alt = ""; f.className = "fly-img";
+  f.style.cssText = `left:${a.left + a.width / 2 - s / 2}px;top:${a.top + a.height / 2 - s / 2}px;width:${s}px;height:${s}px`;
+  document.body.appendChild(f);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const an = f.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: .5 }], { duration: 700, easing: "cubic-bezier(.5,0,.75,0)" });
+  an.onfinish = () => { f.remove(); to.classList.add("bump"); setTimeout(() => to.classList.remove("bump"), 400); };
+}
 function addToCart(vid, qty) { const c = getCart(), it = c.find(x => x.vid === vid); if (it) it.qty += qty; else c.push({ vid, qty }); setCart(c); }
 
 /* ---------- Data ---------- */
@@ -351,6 +364,7 @@ function vDetail(id) {
       if (!cv) return toast(t(sizes.length > 1 ? "d.pick.first.both" : "d.pick.first.color"), "error");
       if (cv.stok - inCart(cv.id) < sel.qty) return toast(cv.stok <= 0 ? t("d.variant.out") : t("d.over", { n: cv.stok }), "error");
       addToCart(cv.id, sel.qty); trackEvent("cart", p.id);
+      if (b.dataset.add !== "buy") flyToCart(document.querySelector(".gal .slide:nth-child(1)") && document.querySelector(".gal"));
       if (b.dataset.add === "buy") { location.hash = "#/checkout"; return; }
       toast(t("d.added", { name: pn(p), w: cn(cv.warna), u: cv.ukuran }), "ok"); sel.qty = 1;
     }
@@ -585,9 +599,10 @@ function bindReviews(box, ctx) {
   box.onclick = e => {
     const cb = e.target.closest("button[data-cancel]");
     if (cb) {
-      $("#cxBox").innerHTML = `<div style="margin-top:10px"><div class="field"><label for="cxWhy">${t("cx.reason")}</label><textarea id="cxWhy" maxlength="200" style="min-height:70px"></textarea></div><div id="cxMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm danger" id="cxYes" data-loading="${esc(t("cx.sending"))}">${t("cx.yes")}</button><button type="button" class="btn sm ghost" id="cxNo">${t("cx.no")}</button></div></div>`;
+      $("#cxBox").innerHTML = `<div style="margin-top:10px"><div class="field"><label for="cxWhy">${t("cx.reason")}</label><select id="cxWhy">${CX_REASONS.map(r => `<option value="${esc(r[0])}">${esc(lang === "en" ? r[1] : r[0])}</option>`).join("")}</select></div><div class="field" id="cxOtherBox" hidden><label for="cxOther">${t("cx.other")}</label><input id="cxOther" maxlength="150"></div><div id="cxMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm danger" id="cxYes" data-loading="${esc(t("cx.sending"))}">${t("cx.yes")}</button><button type="button" class="btn sm ghost" id="cxNo">${t("cx.no")}</button></div></div>`;
       $("#cxNo").onclick = () => { $("#cxBox").innerHTML = ""; };
-      $("#cxYes").onclick = () => A.busy($("#cxYes"), () => A.cancelOrder({ kode: ctx.kode, whatsapp: ctx.wa || "", alasan: $("#cxWhy").value.trim() })).then(r => { if (!r) return; toast(t("cx.done"), "ok"); if (ctx.reload) ctx.reload(); }).catch(er => { $("#cxMsg").innerHTML = notice(em(er), "error"); });
+      $("#cxWhy").onchange = () => { $("#cxOtherBox").hidden = $("#cxWhy").value !== "Lainnya"; };
+      $("#cxYes").onclick = () => A.busy($("#cxYes"), () => A.cancelOrder({ kode: ctx.kode, whatsapp: ctx.wa || "", alasan: cxReason() })).then(r => { if (!r) return; toast(t("cx.done"), "ok"); if (ctx.reload) ctx.reload(); }).catch(er => { $("#cxMsg").innerHTML = notice(em(er), "error"); });
       return;
     }
     const rb = e.target.closest("button[data-ret]");
