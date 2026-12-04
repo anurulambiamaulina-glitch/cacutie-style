@@ -90,6 +90,15 @@ function vrow(v) {
   return `<div class="vrow" data-vid="${esc(v.variant_id)}"><input aria-label="Warna" placeholder="Warna" value="${esc(v.warna)}" maxlength="30"><input aria-label="Ukuran" placeholder="Ukuran (S/M/All Size)" value="${esc(v.ukuran)}" maxlength="10">
     <input aria-label="Stok" type="number" min="0" max="9999" value="${v.stok}"><label class="chk" style="margin:0"><input type="checkbox" ${v.aktif ? "checked" : ""} aria-label="Aktif"> Aktif</label><button type="button" class="btn sm ghost" data-rm>Hapus</button></div>`;
 }
+// Pasangkan tiap foto dengan warna varian (disimpan sebagai "Warna::alamat" di kolom foto)
+function pairPhotos() {
+  const box = $("#pPair"), ta = $("#pImg"); if (!box || !ta) return;
+  const colors = [...new Set([...document.querySelectorAll("#vlist .vrow")].map(r => r.querySelector("input").value.trim()).filter(Boolean))];
+  const lines = ta.value.split("\n").map(s => s.trim()).filter(Boolean).map(s => { const m = /^([^:|]+)::(.*)$/.exec(s); return m ? { c: m[1].trim(), u: m[2].trim() } : { c: "", u: s }; });
+  if (colors.length < 2 || !lines.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<p class="muted" style="margin:6px 0">Pilih warna untuk tiap foto. Saat pembeli mengklik sebuah warna, foto warna itu langsung tampil.</p>` + lines.map(l => `<div class="ppair"><img src="${esc(l.u)}" alt="" onerror="this.style.visibility='hidden'"><span class="muted">${esc(l.u.split("/").pop())}</span><select><option value="">Semua / tanpa warna</option>${colors.map(c => `<option ${c.toLowerCase() === l.c.toLowerCase() ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>`).join("");
+  box.querySelectorAll("select").forEach(s => s.onchange = () => { ta.value = [...box.querySelectorAll(".ppair")].map((r, i) => { const c = r.querySelector("select").value; return (c ? c + "::" : "") + lines[i].u; }).join("\n"); });
+}
 function editProduct(p) {
   const x = p || { product_id: "", sku: "", nama: "", kategori: "Wanita", deskripsi: "", harga: "", gambar: "", label: "", tampil: true, varian: [] };
   modal(`<h2>${p ? "Edit produk" : "Tambah produk"}</h2><div class="row two">
@@ -98,7 +107,7 @@ function editProduct(p) {
     <div class="field"><label for="pKat">Kategori</label><select id="pKat">${opts(KAT, x.kategori)}</select></div>
     <div class="field"><label for="pHarga">Harga (Rp)</label><input id="pHarga" type="number" min="1000" value="${esc(x.harga)}"></div>
     <div class="field"><label for="pLabel">Label</label><select id="pLabel">${opts(LABEL, x.label)}</select></div>
-    <div class="field"><label for="pImg">Foto produk (satu tautan per baris, maksimal 5; foto pertama jadi foto utama)</label><textarea id="pImg" placeholder="https://...&#10;tautan Google Drive, atau assets/produk/p01.svg">${esc(String(x.gambar || "").split("|").join("\n"))}</textarea></div></div>
+    <div class="field"><label for="pImg">Foto produk (satu tautan per baris, maksimal 5; foto pertama jadi foto utama)</label><textarea id="pImg" placeholder="https://...&#10;tautan Google Drive, atau assets/produk/p01.svg">${esc(String(x.gambar || "").split("|").join("\n"))}</textarea></div><div class="field" id="pPair" style="grid-column:1/-1"></div></div>
     <div class="field"><label for="pDesc">Deskripsi</label><textarea id="pDesc" maxlength="600">${esc(x.deskripsi)}</textarea></div>
     <div class="field"><label for="pUk">Panduan ukuran (satu baris per ukuran, format <b>Ukuran: keterangan</b>, maksimal 12 baris)</label><textarea id="pUk" placeholder="M: panjang baju 60 cm, lingkar dada 100 cm&#10;L: panjang baju 62 cm, lingkar dada 104 cm">${esc(x.ukuran_info || "")}</textarea></div>
     <p class="muted" style="margin:0 0 8px">English: kosongkan untuk diterjemahkan otomatis saat disimpan (terjemahan mesin Google, periksa hasilnya). Isi sendiri bila ingin terjemahan yang lebih tepat.</p>
@@ -110,7 +119,9 @@ function editProduct(p) {
     <div id="vlist">${(x.varian.length ? x.varian : [null]).map(vrow).join("")}</div><button type="button" class="btn sm ghost" id="addV">Tambah varian</button>
     <div id="pMsg" style="margin-top:12px"></div><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Batal</button><button class="btn" id="pSave" data-loading="Menyimpan...">Simpan</button></div>`);
   $("#addV").onclick = () => $("#vlist").insertAdjacentHTML("beforeend", vrow());
-  $("#vlist").onclick = e => { if (e.target.dataset.rm !== undefined) e.target.closest(".vrow").remove(); };
+  $("#vlist").onclick = e => { if (e.target.dataset.rm !== undefined) { e.target.closest(".vrow").remove(); pairPhotos(); } };
+  let pt; $("#vlist").addEventListener("input", () => { clearTimeout(pt); pt = setTimeout(pairPhotos, 400); });
+  $("#pImg").addEventListener("change", pairPhotos); pairPhotos();
   $("#pSave").onclick = () => {
     const varian = [...document.querySelectorAll("#vlist .vrow")].map(r => { const i = r.querySelectorAll("input"); return { variant_id: r.dataset.vid, warna: i[0].value.trim(), ukuran: i[1].value.trim(), stok: Number(i[2].value), aktif: i[3].checked }; });
     const data = { product_id: x.product_id, sku: $("#pSku").value, nama: $("#pNama").value, kategori: $("#pKat").value, harga: Number($("#pHarga").value), label: $("#pLabel").value, gambar: $("#pImg").value, deskripsi: $("#pDesc").value, ukuran_info: $("#pUk").value, nama_en: $("#pNamaEn").value, deskripsi_en: $("#pDescEn").value, ukuran_info_en: $("#pUkEn").value, tampil: $("#pShow").checked, varian };

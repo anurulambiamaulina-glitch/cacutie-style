@@ -472,3 +472,4 @@ nav.main a{font-weight:500;letter-spacing:.14em;font-size:.78rem}
 .logo .lt{font-family:var(--serif);font-weight:600}
 .tag{font-family:var(--sans);font-weight:500;letter-spacing:.08em}
 .annc{background:var(--primary)}
+.ppair{display:flex;align-items:center;gap:10px;margin:6px 0}.ppair img{width:44px;height:55px;object-fit:cover;background:var(--soft);flex:none}.ppair span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ppair select{width:auto;min-width:170px}
