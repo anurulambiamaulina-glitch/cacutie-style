@@ -463,28 +463,45 @@ function sideSummary(c, kr) {
     <div class="tot"><span>${t("sum.total")}</span><span>${rp(c.sub + ong)}</span></div>
     ${kr ? etaLine({ est_min: kr.est_min, est_max: kr.est_max, hari_proses: hp, dibuat: "", status: "Menunggu pembayaran" }) : ""}${freeMin() > 0 && c.sub < freeMin() ? `<p class="notice" style="margin:10px 0 0">${t("cart.free.more", { n: rp(freeMin() - c.sub) })}</p>` : ""}`;
 }
+const wil = { p: "", c: "", k: "" };
+const wilValue = () => [wil.k, wil.c, wil.p].filter(Boolean).join(", ");
+function wilField(id, label, opts, val) {
+  return `<div class="field"><label for="${id}">${label}</label>${opts ? `<select id="${id}"><option value="">${t("w.pick")}</option>${opts.map(o => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>` : `<input id="${id}" maxlength="40" value="${esc(val)}">`}</div>`;
+}
+function wilDraw() {
+  const d = window.CS_WILAYAH || {}, cs = Object.keys(d[wil.p] || {}), cities = cs.length ? cs : null, ks = ((d[wil.p] || {})[wil.c] || []), kecs = ks.length ? ks : null;
+  $("#wil").innerHTML = wilField("wp", t("w.prov"), Object.keys(d), wil.p) + wilField("wc", t("w.city"), cities, wil.c) + wilField("wk", t("w.dist"), kecs, wil.k);
+  $("#wp").onchange = e => { wil.p = e.target.value; wil.c = wil.k = ""; wilDraw(); };
+  $("#wc").onchange = e => { wil.c = e.target.value; wil.k = ""; wilDraw(); };
+  $("#wc").oninput = e => { if (e.target.tagName === "INPUT") { wil.c = e.target.value.trim(); wil.k = wil.k; } };
+  $("#wk").onchange = $("#wk").oninput = e => { wil.k = e.target.value.trim(); };
+}
+function wilInit(saved) {
+  const p = String(saved || "").split(", ");
+  if (p.length === 3) { wil.k = p[0]; wil.c = p[1]; wil.p = p[2]; } else if (!saved) { wil.p = wil.c = wil.k = ""; }
+  wilDraw();
+}
 function stepForm(c) {
   const saved = S.cust && S.cust.alamat ? { alamat: S.cust.alamat, kota: S.cust.kota } : {};
   const f = Object.assign({ nama: S.cust ? S.cust.nama : "", wa: S.cust ? S.cust.whatsapp : "" }, saved, S.co.form);
   const fromAcct = !!(saved.alamat && !S.co.form.alamat);
-  show(`<section class="section">${pageHead("Checkout", { href: "#/keranjang", label: t("co.back") })}${stepsBar(2)}<div class="checkout"><div class="card"><h2>${t("co.ship.title")}</h2>
+  show(`<section class="section">${pageHead("Checkout", { href: "#/keranjang", label: t("co.back") })}${stepsBar(2)}<div class="checkout solo"><div class="card"><h2>${t("co.ship.title")}</h2>
     <p class="muted">${S.cust ? t("co.acct", { email: esc(S.cust.email) }) : t("co.guest_h")}</p>${fromAcct ? `<p class="notice ok">${t("co.saved")}</p>` : ""}
     <div class="row two"><div class="field" id="f-nama"><label for="nama">${t("co.name")}</label><input id="nama" maxlength="60" autocomplete="name" value="${esc(f.nama || "")}"><div class="err"></div></div>
     <div class="field" id="f-wa"><label for="wa">${t("co.wa")}</label><input id="wa" inputmode="tel" autocomplete="tel" placeholder="081234567890" value="${esc(f.wa || "")}"><div class="err"></div></div></div>
     ${locUi()}
     <div class="field" id="f-alamat"><label for="alamat">${t("co.addr")}</label><textarea id="alamat" maxlength="300" autocomplete="street-address">${esc(f.alamat || "")}</textarea><div class="err"></div></div>
-    <div class="row two"><div class="field" id="f-kota"><label for="kota">${t("co.city")}</label><input id="kota" maxlength="60" value="${esc(f.kota || "")}"><div class="err"></div></div>
-    <div class="field" id="f-kurir"><label for="kirim">${t("co.courier")}</label><select id="kirim"><option value="">${t("co.courier.pick")}</option>${(S.couriers || []).map(k => `<option value="${esc(k.id)}" ${f.kurir === k.id ? "selected" : ""}>${esc(k.nama)} - ${rp(k.tarif)}${k.estimasi ? " (" + esc(est(k.estimasi)) + ")" : ""}</option>`).join("")}</select><div class="err"></div></div></div>
+    <div class="field" id="f-kota"><label>${t("co.city")}</label><div class="row three" id="wil"></div><div class="err"></div></div>
+    <div class="row two"><div class="field" id="f-kurir"><label for="kirim">${t("co.courier")}</label><select id="kirim"><option value="">${t("co.courier.pick")}</option>${(S.couriers || []).map(k => `<option value="${esc(k.id)}" ${f.kurir === k.id ? "selected" : ""}>${esc(k.nama)} - ${rp(k.tarif)}${k.estimasi ? " (" + esc(est(k.estimasi)) + ")" : ""}</option>`).join("")}</select><div class="err"></div></div></div>
     <div class="field"><label for="cat">${t("co.note")}</label><textarea id="cat" maxlength="200" style="min-height:70px">${esc(f.catatan || "")}</textarea></div>
     ${S.cust ? `<label class="chk"><input type="checkbox" id="saveAddr" ${S.co.save !== false ? "checked" : ""}> ${t("co.save")}</label>` : ""}
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;justify-content:space-between"><a class="btn ghost backbtn" href="#/keranjang">${ARROW}${t("co.back")}</a><button class="btn" id="next">${t("co.next")}</button></div></div>
-    <aside class="card sumcard sum" id="sideSum">${sideSummary(c, courier(f.kurir))}</aside></div></section>`);
-  $("#kirim").onchange = () => { $("#sideSum").innerHTML = sideSummary(c, courier($("#kirim").value)); };
-  bindLocate("#locBtn", "#locMsg", r => { if (r.kota) $("#kota").value = r.kota; if (!$("#alamat").value.trim() && r.alamat) $("#alamat").value = r.alamat; });
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;justify-content:space-between"><a class="btn ghost backbtn" href="#/keranjang">${ARROW}${t("co.back")}</a><button class="btn" id="next">${t("co.next")}</button></div></div></div></section>`);
+  wilInit(f.kota);
+  bindLocate("#locBtn", "#locMsg", r => { if (!$("#alamat").value.trim() && r.alamat) $("#alamat").value = r.alamat; });
   $("#next").onclick = () => {
-    const v = { nama: $("#nama").value.trim(), wa: $("#wa").value.trim(), alamat: $("#alamat").value.trim(), kota: $("#kota").value.trim(), catatan: $("#cat").value.trim(), kurir: $("#kirim").value };
+    const v = { nama: $("#nama").value.trim(), wa: $("#wa").value.trim(), alamat: $("#alamat").value.trim(), kota: wilValue(), catatan: $("#cat").value.trim(), kurir: $("#kirim").value };
     let bad = false; const chk = (id, ok, msg) => { const el = $("#" + id); el.classList.toggle("bad", !ok); $(".err", el).textContent = ok ? "" : msg; if (!ok && !bad) { bad = true; $("input,textarea,select", el).focus(); } };
-    chk("f-nama", v.nama.length >= 2, t("v.name")); chk("f-wa", !!normWa(v.wa), t("v.wa")); chk("f-alamat", v.alamat.length >= 10, t("v.addr")); chk("f-kota", v.kota.length >= 2, t("v.city")); chk("f-kurir", !!v.kurir, t("v.courier"));
+    chk("f-nama", v.nama.length >= 2, t("v.name")); chk("f-wa", !!normWa(v.wa), t("v.wa")); chk("f-alamat", v.alamat.length >= 10, t("v.addr")); chk("f-kota", wil.p && wil.c && wil.k, t("v.city")); chk("f-kurir", !!v.kurir, t("v.courier"));
     if (bad) return;
     S.co.save = $("#saveAddr") ? $("#saveAddr").checked : undefined; // tamu: tidak mengubah pilihan bawaan (tercentang) untuk login berikutnya
     S.co.form = v; S.co.step = 3; vCheckout();
