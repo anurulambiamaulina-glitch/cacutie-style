@@ -168,7 +168,14 @@ function renderFooter() {
 /* ---------- Komponen ---------- */
 // Tautan Google Drive otomatis diubah menjadi tautan gambar langsung (file harus dibagikan "Siapa saja yang memiliki link")
 const imgSrc = u => { u = String(u || ""); const m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/); return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w800" : u; };
-const imgList = p => String(p.gambar || "").split("|").map(s => s.trim()).filter(Boolean);
+const imgRaw = p => String(p.gambar || "").split("|").map(s => s.trim()).filter(Boolean);
+const imgList = p => imgRaw(p).map(s => s.replace(/^[^:|]+::/, ""));  // "Warna::alamat" -> alamat
+const imgColors = p => imgRaw(p).map(s => { const m = /^([^:|]+)::/.exec(s); return m ? m[1].trim() : ""; });
+function showColorPhoto(p, w) { // klik warna -> galeri melompat ke foto warna itu
+  const sl = $("#slides"); if (!w || !sl) return;
+  const i = imgColors(p).findIndex(c => c && c.toLowerCase() === String(w).toLowerCase());
+  if (i >= 0) sl.scrollTo({ left: sl.clientWidth * i, behavior: "smooth" });
+}
 function imgHtml(p) { const l = imgList(p); return l.length ? `<img src="${esc(imgSrc(l[0]))}" alt="${esc(pn(p))}" loading="lazy" data-ph="${esc(pn(p))}">` : `<div class="ph">${esc(pn(p))}</div>`; }
 document.addEventListener("error", e => { const x = e.target; if (x && x.tagName === "IMG" && x.dataset.ph) { const d = document.createElement("div"); d.className = "ph"; d.textContent = x.dataset.ph; x.replaceWith(d); } }, true);
 const SW = { hitam: "#1c1c1c", putih: "#f4f4f2", krem: "#efe3cc", cream: "#efe3cc", beige: "#d9c7a8", cokelat: "#7a543f", coklat: "#7a543f", mocha: "#8b6a58", biru: "#4a6fa5", navy: "#2b3a5c", denim: "#5b7fa8", abu: "#9a9a9a", "abu-abu": "#9a9a9a", hijau: "#4f7a4f", olive: "#6b6b3a", merah: "#b3262e", maroon: "#6d2330", pink: "#e8b4bc", kuning: "#e8cf6a", ungu: "#7a5aa6", oranye: "#e08a3c" };
@@ -360,7 +367,7 @@ function vDetail(id) {
   }
   $("#opts").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
-    if (b.dataset.w !== undefined) sel.w = sel.w === b.dataset.w && colors.length > 1 ? "" : b.dataset.w;
+    if (b.dataset.w !== undefined) { sel.w = sel.w === b.dataset.w && colors.length > 1 ? "" : b.dataset.w; showColorPhoto(p, sel.w); }
     else if (b.dataset.u !== undefined) sel.u = sel.u === b.dataset.u && sizes.length > 1 ? "" : b.dataset.u;
     else if (b.dataset.q) { const cv = sel.w && sel.u ? find(sel.w, sel.u) : null, max = cv ? cv.stok - inCart(cv.id) : 1; sel.qty = Math.min(Math.max(1, sel.qty + Number(b.dataset.q)), Math.max(max, 1)); if (cv && sel.qty >= max && b.dataset.q === "1") toast(t("d.maxqty")); }
     else if (b.dataset.add) {
