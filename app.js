@@ -89,7 +89,7 @@ function updateFab(text) {
 /* ---------- Iklan mengambang (kecil, bisa ditutup) ---------- */
 function floatAdData() {
   const a = (S.ads || []).find(x => x.tipe === "mengambang"); if (a) return a;
-  const m = freeMin(); return m > 0 ? { id: "auto-free", promo: true, judul: t("ad.free.title"), teks: t("ad.free.short", { min: rp(m) }), tautan: "#/produk" } : null;
+  return null; // gratis ongkir sudah tampil di bar atas, jadi tidak diulang sebagai kotak melayang
 }
 function renderFloatAd() {
   const box = $("#floatAd"); if (!box) return;
@@ -266,7 +266,7 @@ function vHome() {
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const tile = (k, key) => `<a class="cattile" href="#/produk?kat=${k}">${catImg(k) ? `<img src="${esc(catImg(k))}" alt="" loading="lazy" data-ph="Cacutie">` : ""}<div><b>${t(key)}</b><span>${t("home.shopnow")}</span></div></a>`;
   show(`
-  <section class="mos"><div class="mgrid">${hero.map(p => `<a class="mc" href="#/produk/${encodeURIComponent(p.id)}" tabindex="-1" aria-hidden="true"><img src="${esc(imgSrc(imgList(p)[0]))}" alt="" data-ph="Cacutie"></a>`).join("")}</div>
+  <section class="mos"><div class="mgrid">${hero.slice(0, 2).map(p => `<a class="mc" href="#/produk/${encodeURIComponent(p.id)}" tabindex="-1" aria-hidden="true"><img src="${esc(imgSrc(imgList(p)[0]))}" alt="" data-ph="Cacutie"></a>`).join("")}</div>
     <div class="mblock"><span class="meye">${t("hero.eyebrow")}</span><h1>${esc(s.nama_toko || "Cacutie Style")}</h1><p>${esc(s.slogan || "Your Style, Your Story.")}</p><a class="mbtn" href="#/produk">${t("hero.cta")}</a></div></section>
   <div class="wrap">
     <div class="trust">

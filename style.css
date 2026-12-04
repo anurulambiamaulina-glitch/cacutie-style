@@ -434,3 +434,20 @@ nav.main a.on,nav.main a[aria-current],nav.main a.active{background:none;color:v
   header.top{padding:14px 0}.hsearch input{border-radius:999px;background:var(--bg2)}
   nav.main a{padding:8px 12px}
 }
+
+/* ===== Perapian: header & hero lebih tenang ===== */
+.mos{display:grid;grid-template-columns:1fr minmax(300px,.85fr) 1fr;height:clamp(380px,38vw,540px)}
+.mgrid{display:contents}
+.mos .mc:nth-child(n){grid-column:auto;grid-row:auto}
+.mos .mc:nth-child(1){order:1}.mos .mblock{order:2}.mos .mc:nth-child(2){order:3}
+.mos .mblock{position:static;transform:none;width:auto;aspect-ratio:auto;padding:24px}
+@media(max-width:699px){.mos{grid-template-columns:1fr 1fr;height:auto}.mos .mblock{order:0;grid-column:1/-1;padding:40px 16px}.mos .mc{height:260px}}
+.fab{width:52px;height:52px;padding:0;border-radius:50%;justify-content:center}.fab span{display:none}
+.logo{white-space:nowrap}.logo .lt small{display:none}.logo .lt{font-size:1.15rem}
+@media(min-width:1100px){
+  #shop header.top .bar{display:contents}
+  #shop header.top .hsearch{margin:0 0 0 auto;max-width:440px;width:auto;flex:1}
+  #shop header.top .actions{margin:0;gap:4px}
+  nav.main a{font-size:.8rem;letter-spacing:.04em}
+  .lang button,.themesw button{min-height:26px;font-size:.75rem}
+}
