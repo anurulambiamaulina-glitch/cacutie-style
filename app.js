@@ -266,6 +266,8 @@ function vHome() {
   const catImg = k => { const p = P.find(x => x.kategori === k && imgList(x).length); return p ? imgSrc(imgList(p)[0]) : ""; };
   const ads = (m > 0 ? [{ promo: true, tipe: "info", judul: t("ad.free.title"), teks: t("ad.free.text", { min: rp(m) }), tautan: "#/produk", tombol: t("hero.cta") }] : []).concat((S.ads || []).filter(a => a.tipe !== "mengambang"));
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const newPhoto = latest.find(p => imgList(p).length), newSrc = newPhoto ? imgSrc(imgList(newPhoto)[0]) : "";
+  const newTile = `<a class="cattile sp new${newSrc ? " photo" : ""}" href="#/produk"><span class="box">${newSrc ? `<img src="${esc(newSrc)}" alt="" loading="lazy" data-ph="Cacutie"><em>NEW</em>` : "NEW"}</span><div><b>New Arrivals</b></div></a>`;
   const tile = (k, key) => `<a class="cattile" href="#/produk?kat=${k}">${catImg(k) ? `<img src="${esc(catImg(k))}" alt="" loading="lazy" data-ph="Cacutie">` : ""}<div><b>${t(key)}</b><span>${t("home.shopnow")}</span></div></a>`;
   show(`
   <section class="mos"><div class="mgrid">${hero.slice(0, 2).map(p => `<a class="mc" href="#/produk/${encodeURIComponent(p.id)}" tabindex="-1" aria-hidden="true"><img src="${esc(imgSrc(imgList(p)[0]))}" alt="" data-ph="Cacutie"></a>`).join("")}</div>
@@ -277,7 +279,7 @@ function vHome() {
       <div>${ic('<path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 10A8 8 0 006.3 6.3L4 10M4 14a8 8 0 0013.7 3.7L20 14"/>')}<span><b>${t("trust.3.t")}</b>${t("trust.3.d")}</span></div>
       <div>${ic('<path d="M21 12a8 8 0 01-11.9 7L4 20l1.1-4A8 8 0 1121 12z"/>')}<span><b>${t("trust.4.t")}</b>${t("trust.4.d")}</span></div></div>
     ${ads.length ? `<section class="section"><div class="ads">${ads.map(adHtml).join("")}</div></section>` : ""}
-    <section class="section"><div class="sechead"><h2>${t("home.cats")}</h2></div><div class="cats">${tile("Wanita", "nav.women")}${tile("Pria", "nav.men")}${tile("Aksesori", "nav.acc")}<a class="cattile sp new" href="#/produk"><span class="box">NEW</span><div><b>New Arrivals</b></div></a>${P.some(x => x.label === "Sale") ? `<a class="cattile sp red" href="#/produk?label=Sale"><span class="box">SALE</span><div><b>Sale</b></div></a>` : ""}</div></section>
+    <section class="section"><div class="sechead"><h2>${t("home.cats")}</h2></div><div class="cats">${tile("Wanita", "nav.women")}${tile("Pria", "nav.men")}${tile("Aksesori", "nav.acc")}${newTile}${P.some(x => x.label === "Sale") ? `<a class="cattile sp red" href="#/produk?label=Sale"><span class="box">SALE</span><div><b>Sale</b></div></a>` : ""}</div></section>
     <section class="section"><div class="sechead"><h2>${t("home.featured")}</h2><a href="#/produk">${t("home.all")} &rarr;</a></div><div class="grid">${feat.map(pcard).join("")}</div></section>
     <section class="section"><div class="sechead"><h2>${t("home.latest")}</h2><a href="#/produk">${t("home.all")} &rarr;</a></div><div class="grid">${latest.map(pcard).join("")}</div></section>
   </div>`, true);
