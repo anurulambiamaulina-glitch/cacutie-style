@@ -362,3 +362,43 @@ dialog::backdrop{background:rgba(20,12,9,.55)}
 .icon-btn.bump{animation:bump .4s ease}@keyframes bump{40%{transform:scale(1.25)}}
 .row.three{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 @media(min-width:900px){.checkout.solo{grid-template-columns:minmax(0,820px);justify-content:center}}
+
+/* ===== Tema editorial (bersih, tegas, gaya toko fashion) ===== */
+:root{--bg:#FFFFFF;--bg2:#F5F3F0;--surface:#FFFFFF;--surface2:#FAF8F6;--text:#1C1C1C;--text2:#5F5B57;--line:#E7E4E0;--line2:#BDB8B2;
+  --primary:#1C1C1C;--primary-hover:#4A3028;--accent:#8A4B33;--soft:#EFECE8;--radius:2px;--shadow-s:none;--shadow-m:0 10px 30px rgba(0,0,0,.12);
+  --serif:"DM Sans","Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em}
+.btn{border-radius:2px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.82rem;min-height:48px}
+.btn.sm{font-size:.76rem}
+header.top{box-shadow:none}
+nav.main a{border-radius:0;padding:10px 18px;font-weight:600;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;border-bottom:2px solid transparent}
+nav.main a:hover{background:none;border-bottom-color:var(--line2)}
+nav.main a.on,nav.main a[aria-current],nav.main a.active{background:none;color:var(--text);border-bottom-color:var(--text)}
+/* hero */
+.hero2{background:var(--bg2);border-bottom:0}
+.hero2 .in{padding:0;gap:0;align-items:stretch}
+@media(min-width:880px){.hero2 .in{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);min-height:520px}}
+.hero2 .in>div:first-child{align-self:center;padding:48px 0}
+.hero2 h1{font-size:clamp(2.2rem,5vw,3.8rem);font-weight:800;line-height:1.04;text-transform:uppercase}
+.hero2 p.lead{font-size:1rem;margin-bottom:28px}
+.eyebrow{font-weight:700;letter-spacing:.18em;font-size:.72rem;color:var(--accent)}
+.collage{max-width:none;aspect-ratio:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:0;justify-self:stretch;height:100%;min-height:340px}
+.collage .blob{display:none}
+.collage .cc,.collage .c1,.collage .c2,.collage .c3{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;aspect-ratio:auto;transform:none;border:0;border-radius:0;box-shadow:none;background:var(--soft)}
+.collage .cc img{height:100%;min-height:340px}
+/* kartu produk & kategori */
+.pcard{border:0;background:transparent;border-radius:0}
+.pcard:hover{transform:none;box-shadow:none}
+.pcard .meta{padding:12px 2px 18px}
+.pimg{border-radius:0;aspect-ratio:3/4}
+.cattile{border-radius:0;aspect-ratio:4/5}
+.cattile::after{background:linear-gradient(to top,rgba(0,0,0,.6),transparent 55%)}
+.cattile b{font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.sechead h2{text-transform:uppercase;font-size:clamp(1.2rem,2.6vw,1.6rem)}
+.trust{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.trust svg{background:none;border:1.5px solid var(--text);stroke:var(--text);border-radius:50%}
+.card{border-radius:2px}
+/* iklan melayang muncul pelan agar tidak menutupi hero */
+.floatad{animation:adin .5s 6s both;border-radius:4px;box-shadow:var(--shadow-m)}
+@keyframes adin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.fab{border-radius:2px}
