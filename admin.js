@@ -69,11 +69,11 @@ function vSummary(pane) {
 function vProducts(pane) {
   return call("adminListProducts").then(list => {
     products = list;
-    pane.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Produk (${list.length})</h2><button class="btn" id="addP">Tambah produk</button></div>
+    pane.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Produk (${list.length})</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="fillSz" type="button">Isi panduan ukuran otomatis</button><button class="btn" id="addP">Tambah produk</button></span></div>
       <div class="card tablewrap"><table><thead><tr><th>SKU</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Tampil</th><th></th></tr></thead><tbody>
       ${list.map(p => `<tr><td>${esc(p.sku)}</td><td>${esc(p.nama)}</td><td>${esc(p.kategori)}</td><td>${rp(p.harga)}</td><td>${p.varian.filter(v => v.aktif).reduce((a, v) => a + v.stok, 0)}</td>
       <td><span class="pill">${p.tampil ? "Tampil" : "Disembunyikan"}</span></td><td style="white-space:nowrap"><button class="btn sm ghost" data-edit="${esc(p.product_id)}">Edit</button> <button class="btn sm ghost" data-vis="${esc(p.product_id)}">${p.tampil ? "Sembunyikan" : "Tampilkan"}</button></td></tr>`).join("")}</tbody></table></div>`;
-    $("#addP").onclick = () => editProduct(null);
+    $("#addP").onclick = () => editProduct(null); $("#fillSz").onclick = () => fillSizeGuides(products);
     pane.onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.edit) editProduct(products.find(p => p.product_id === b.dataset.edit));
@@ -84,6 +84,36 @@ function vProducts(pane) {
       }
     };
   });
+}
+
+/* ---------- Isi panduan ukuran otomatis (data contoh/fiktif per kategori) ---------- */
+function sizeGuideFor(p) {
+  const n = (p.nama + " " + (p.nama_en || "")).toLowerCase(), has = (...k) => k.some(w => n.indexOf(w) >= 0);
+  const rows = (names, f) => names.map((s, i) => s + ": " + f(i)).join("\n"), S4 = ["S", "M", "L", "XL"];
+  if (has("belt", "ikat pinggang")) return rows(["S", "M", "L"], i => "panjang " + [95, 100, 105][i] + " cm, lebar 2,5 cm");
+  if (has("kalung", "necklace")) return "All Size: panjang rantai 45 cm + ekstensi 5 cm";
+  if (has("gelang", "bracelet")) return "All Size: lingkar 17 cm (dapat disesuaikan)";
+  if (has("anting", "earring")) return "All Size: panjang 3 cm, lebar 1,5 cm";
+  if (has("cincin", "ring")) return "All Size: diameter dalam 1,7 cm (dapat disesuaikan)";
+  if (has("topi", "hat", "cap")) return "All Size: lingkar kepala 56 cm (dapat disesuaikan)";
+  if (has("tote", "tas", "bag")) return "All Size: panjang 38 cm, tinggi 35 cm, lebar 10 cm, panjang tali 55 cm";
+  if (p.kategori === "Aksesori") return "All Size: ukuran standar, lihat foto produk";
+  if (has("rok", "skirt")) return rows(S4, i => `lingkar pinggang ${66 + i * 4} cm, lingkar pinggul ${92 + i * 4} cm, panjang ${70 + i} cm`);
+  if (has("celana", "jeans", "kulot", "pants", "trouser", "short")) return rows(S4, i => `lingkar pinggang ${70 + i * 4} cm, lingkar pinggul ${94 + i * 4} cm, panjang ${98 + i * 2} cm, panjang selangkangan ${72 + i} cm`);
+  const sleeve = has("kaos", "t-shirt", "tee", "polo") ? [20, 21, 22, 23] : [58, 60, 61, 62];
+  if (has("vest", "rompi")) return rows(S4, i => `lingkar dada ${92 + i * 6} cm, panjang badan ${60 + i * 2} cm, lebar bahu ${36 + i * 2} cm`);
+  return rows(S4, i => `lingkar dada ${92 + i * 6} cm, panjang badan ${62 + i * 2} cm, lebar bahu ${38 + i * 2} cm, panjang lengan ${sleeve[i]} cm`);
+}
+async function fillSizeGuides(list) {
+  const todo = list.filter(p => !String(p.ukuran_info || "").trim());
+  if (!todo.length) return toast("Semua produk sudah punya panduan ukuran.", "ok");
+  if (!confirm("Isi panduan ukuran (data contoh) untuk " + todo.length + " produk yang masih kosong? Produk yang sudah terisi tidak diubah. Angkanya perkiraan, silakan periksa lagi.")) return;
+  let ok = 0;
+  for (const p of todo) {
+    try { await call("adminSaveProduct", Object.assign({}, p, { ukuran_info: sizeGuideFor(p) })); ok++; toast("Menyimpan " + ok + " dari " + todo.length + "...", "ok"); }
+    catch (e) { toast("Gagal pada \"" + p.nama + "\": " + e.message, "error"); break; }
+  }
+  toast(ok + " produk terisi panduan ukuran.", "ok"); render();
 }
 function vrow(v) {
   v = v || { variant_id: "", warna: "", ukuran: "", stok: 0, aktif: true };
@@ -107,6 +137,8 @@ function editProduct(p) {
     <div class="field"><label for="pKat">Kategori</label><select id="pKat">${opts(KAT, x.kategori)}</select></div>
     <div class="field"><label for="pHarga">Harga (Rp)</label><input id="pHarga" type="number" min="1000" value="${esc(x.harga)}"></div>
     <div class="field"><label for="pLabel">Label</label><select id="pLabel">${opts(LABEL, x.label)}</select></div>
+    <div class="field"><label for="pRating">Rating tampilan (0 sampai 5, contoh 4.8)</label><input id="pRating" inputmode="decimal" maxlength="4" value="${esc(x.rating || "")}"></div>
+    <div class="field"><label for="pSold">Jumlah terjual (angka)</label><input id="pSold" type="number" min="0" value="${esc(x.terjual || "")}"></div>
     <div class="field"><label for="pImg">Foto produk (satu tautan per baris, maksimal 5; foto pertama jadi foto utama)</label><textarea id="pImg" placeholder="https://...&#10;tautan Google Drive, atau assets/produk/p01.svg">${esc(String(x.gambar || "").split("|").join("\n"))}</textarea></div><div class="field" id="pPair" style="grid-column:1/-1"></div></div>
     <div class="field"><label for="pDesc">Deskripsi</label><textarea id="pDesc" maxlength="600">${esc(x.deskripsi)}</textarea></div>
     <div class="field"><label for="pUk">Panduan ukuran (satu baris per ukuran, format <b>Ukuran: keterangan</b>, maksimal 12 baris)</label><textarea id="pUk" placeholder="M: panjang baju 60 cm, lingkar dada 100 cm&#10;L: panjang baju 62 cm, lingkar dada 104 cm">${esc(x.ukuran_info || "")}</textarea></div>
@@ -124,7 +156,7 @@ function editProduct(p) {
   $("#pImg").addEventListener("change", pairPhotos); pairPhotos();
   $("#pSave").onclick = () => {
     const varian = [...document.querySelectorAll("#vlist .vrow")].map(r => { const i = r.querySelectorAll("input"); return { variant_id: r.dataset.vid, warna: i[0].value.trim(), ukuran: i[1].value.trim(), stok: Number(i[2].value), aktif: i[3].checked }; });
-    const data = { product_id: x.product_id, sku: $("#pSku").value, nama: $("#pNama").value, kategori: $("#pKat").value, harga: Number($("#pHarga").value), label: $("#pLabel").value, gambar: $("#pImg").value, deskripsi: $("#pDesc").value, ukuran_info: $("#pUk").value, nama_en: $("#pNamaEn").value, deskripsi_en: $("#pDescEn").value, ukuran_info_en: $("#pUkEn").value, tampil: $("#pShow").checked, varian };
+    const data = { product_id: x.product_id, sku: $("#pSku").value, nama: $("#pNama").value, kategori: $("#pKat").value, harga: Number($("#pHarga").value), label: $("#pLabel").value, gambar: $("#pImg").value, deskripsi: $("#pDesc").value, ukuran_info: $("#pUk").value, nama_en: $("#pNamaEn").value, deskripsi_en: $("#pDescEn").value, ukuran_info_en: $("#pUkEn").value, rating: $("#pRating").value, terjual: $("#pSold").value, tampil: $("#pShow").checked, varian };
     API.busy($("#pSave"), () => call("adminSaveProduct", data)).then(r => { if (r) { dlg.close(); toast("Produk tersimpan.", "ok"); render(); } })
       .catch(e => { $("#pMsg").innerHTML = notice(e.message, "error"); });
   };
@@ -218,7 +250,7 @@ function vCouriers(pane) {
 function arow(a, prods) {
   a = a || { ad_id: "", judul: "", teks: "", gambar: "", video: "", tipe: "gambar", tautan: "#/produk", tombol: "Lihat Produk", aktif: true };
   const tp = (v, l) => `<option value="${v}" ${a.tipe === v ? "selected" : ""}>${l}</option>`;
-  const dests = [["#/produk", "Semua produk"], ["#/produk?kat=Wanita", "Kategori Wanita"], ["#/produk?kat=Pria", "Kategori Pria"], ["#/produk?kat=Aksesori", "Kategori Aksesori"]]
+  const dests = [["#/produk", "Semua produk"], ["#/produk?kat=Wanita", "Kategori Wanita"], ["#/produk?kat=Pria", "Kategori Pria"], ["#/produk?kat=Aksesori", "Kategori Aksesori"], ["#/produk?label=New", "Produk berlabel New (New Arrivals)"], ["#/produk?label=Bestseller", "Produk berlabel Bestseller"], ["#/produk?label=Sale", "Produk berlabel Sale"]]
     .concat((prods || []).map(p => ["#/produk/" + p.product_id, "Produk: " + p.nama])).concat([["#/faq", "Halaman Bantuan"], ["#/lacak", "Halaman Lacak Pesanan"]]);
   const known = dests.some(d => d[0] === a.tautan);
   return `<div class="card arow" data-id="${esc(a.ad_id)}" style="margin-bottom:12px"><div class="row two">

@@ -182,9 +182,21 @@ function pcard(p) {
   const soldout = p.stok_total <= 0, n = imgList(p).length;
   return `<a class="pcard" href="#/produk/${encodeURIComponent(p.id)}" aria-label="${esc(t("card.view", { name: pn(p) }))}">
     <div class="pimg">${imgHtml(p)}${soldout ? `<span class="tag soldout">${t("card.soldout")}</span>` : (p.label ? `<span class="tag">${esc(p.label)}</span>` : "")}${n > 1 ? `<span class="photos">${n} ${t("card.photos")}</span>` : ""}</div>
-    <div class="meta">${swatches(p)}<h3>${esc(pn(p))}</h3><div class="price">${rp(p.harga)}</div></div></a>`;
+    <div class="meta">${swatches(p)}<h3>${esc(pn(p))}</h3><div class="price">${rp(p.harga)}</div>${ratingLine(p)}</div></a>`;
 }
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
+// Angka terjual ringkas: 1250 -> 1,2 rb
+const soldText = n => { n = Number(n) || 0; if (n >= 1000) return t("sold.k", { n: (Math.round(n / 100) / 10).toString().replace(".", lang === "en" ? "." : ",") }); return t("sold", { n }); };
+// Baris bintang + jumlah terjual (kosong bila belum ada data)
+function ratingLine(p, big) {
+  const r = Number(p.rating) || 0, s = Number(p.terjual) || 0; if (!r && !s) return "";
+  return `<div class="rsold${big ? " big" : ""}">${r ? `<span class="rstar" aria-label="${esc(r.toFixed(1))} / 5"><span aria-hidden="true">★</span> ${r.toFixed(1)}</span>` : ""}${r && s ? `<span class="dotsep" aria-hidden="true">·</span>` : ""}${s ? `<span>${esc(soldText(s))}</span>` : ""}</div>`;
+}
+// New Arrivals = produk berlabel New; bila belum ada yang berlabel New, pakai produk yang paling baru dibuat
+function newArrivals() {
+  const P = S.products || [], by = (x, y) => String(y.dibuat).localeCompare(String(x.dibuat)), L = P.filter(p => p.label === "New").sort(by);
+  return L.length ? L : P.slice().sort(by).slice(0, 8);
+}
 const courier = id => (S.couriers || []).find(k => k.id === id);
 const shipFor = (sub, kr) => { const m = freeMin(); return (m > 0 && sub >= m) ? 0 : (kr ? kr.tarif : 0); };
 
@@ -261,13 +273,13 @@ function route() {
 function vHome() {
   const P = S.products, s = S.settings, m = freeMin();
   const feat = P.filter(p => p.label === "Bestseller").concat(P.filter(p => p.label !== "Bestseller")).slice(0, 4);
-  const latest = P.slice().sort((a, b) => String(b.dibuat).localeCompare(String(a.dibuat))).slice(0, 4);
+  const latest = newArrivals().slice(0, 4);
   const hero = feat.concat(latest).filter((p, i, a) => a.indexOf(p) === i && imgList(p).length).slice(0, 6);
   const catImg = k => { const p = P.find(x => x.kategori === k && imgList(x).length); return p ? imgSrc(imgList(p)[0]) : ""; };
   const ads = (m > 0 ? [{ promo: true, tipe: "info", judul: t("ad.free.title"), teks: t("ad.free.text", { min: rp(m) }), tautan: "#/produk", tombol: t("hero.cta") }] : []).concat((S.ads || []).filter(a => a.tipe !== "mengambang"));
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const newPhoto = latest.find(p => imgList(p).length), newSrc = newPhoto ? imgSrc(imgList(newPhoto)[0]) : "";
-  const newTile = `<a class="cattile sp new${newSrc ? " photo" : ""}" href="#/produk"><span class="box">${newSrc ? `<img src="${esc(newSrc)}" alt="" loading="lazy" data-ph="Cacutie"><em>NEW</em>` : "NEW"}</span><div><b>New Arrivals</b></div></a>`;
+  const newPics = newArrivals().filter(p => imgList(p).length).slice(0, 4).map(p => imgSrc(imgList(p)[0]));
+  const newTile = `<a class="cattile sp new${newPics.length ? " photo" : ""}" href="#/produk?label=New"><span class="box">${newPics.length ? `<span class="collage c${newPics.length}">${newPics.map(u => `<img src="${esc(u)}" alt="" loading="lazy" data-ph="Cacutie">`).join("")}</span><em>NEW</em>` : "NEW"}</span><div><b>New Arrivals</b></div></a>`;
   const tile = (k, key) => `<a class="cattile" href="#/produk?kat=${k}">${catImg(k) ? `<img src="${esc(catImg(k))}" alt="" loading="lazy" data-ph="Cacutie">` : ""}<div><b>${t(key)}</b><span>${t("home.shopnow")}</span></div></a>`;
   show(`
   <section class="mos"><div class="mgrid">${hero.slice(0, 2).map(p => `<a class="mc" href="#/produk/${encodeURIComponent(p.id)}" tabindex="-1" aria-hidden="true"><img src="${esc(imgSrc(imgList(p)[0]))}" alt="" data-ph="Cacutie"></a>`).join("")}</div>
@@ -281,7 +293,7 @@ function vHome() {
     ${ads.length ? `<section class="section"><div class="ads">${ads.map(adHtml).join("")}</div></section>` : ""}
     <section class="section"><div class="sechead"><h2>${t("home.cats")}</h2></div><div class="cats">${tile("Wanita", "nav.women")}${tile("Pria", "nav.men")}${tile("Aksesori", "nav.acc")}${newTile}${P.some(x => x.label === "Sale") ? `<a class="cattile sp red" href="#/produk?label=Sale"><span class="box">SALE</span><div><b>Sale</b></div></a>` : ""}</div></section>
     <section class="section"><div class="sechead"><h2>${t("home.featured")}</h2><a href="#/produk">${t("home.all")} &rarr;</a></div><div class="grid">${feat.map(pcard).join("")}</div></section>
-    <section class="section"><div class="sechead"><h2>${t("home.latest")}</h2><a href="#/produk">${t("home.all")} &rarr;</a></div><div class="grid">${latest.map(pcard).join("")}</div></section>
+    <section class="section"><div class="sechead"><h2>${t("home.latest")}</h2><a href="#/produk?label=New">${t("home.all")} &rarr;</a></div><div class="grid">${latest.map(pcard).join("")}</div></section>
   </div>`, true);
 }
 
@@ -289,7 +301,7 @@ function vHome() {
 function vCatalog(qs) {
   const f = { q: qs.q || "", kat: qs.kat || "", label: qs.label || "", urut: qs.urut || "", harga: qs.harga || "", stok: qs.stok === "1" };
   const o = (v, label, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${label}</option>`;
-  show(`<section class="section">${pageHead(`<span id="ctitle">${f.kat ? t("cat." + f.kat) : t("cat.title")}</span>`, { href: "#/" })}<div class="filters">
+  show(`<section class="section">${pageHead(`<span id="ctitle">${f.label ? t(f.label === "New" ? "cat.new" : "cat." + f.label) : (f.kat ? t("cat." + f.kat) : t("cat.title"))}</span>`, { href: "#/" })}<div class="filters">
     <div><label for="fq">${t("cat.search")}</label><input id="fq" type="search" value="${esc(f.q)}" placeholder="${esc(t("cat.search.ph"))}"></div>
     <div><label for="fkat">${t("cat.category")}</label><select id="fkat">${o("", t("cat.all"), f.kat)}${o("Wanita", t("nav.women"), f.kat)}${o("Pria", t("nav.men"), f.kat)}${o("Aksesori", t("nav.acc"), f.kat)}</select></div>
     <div><label for="fharga">${t("cat.price")}</label><select id="fharga">${o("", t("cat.price.all"), f.harga)}${o("0-100000", t("cat.price.1"), f.harga)}${o("100000-200000", t("cat.price.2"), f.harga)}${o("200000-", t("cat.price.3"), f.harga)}</select></div>
@@ -305,13 +317,13 @@ function vCatalog(qs) {
       if (f.harga) { const r = f.harga.split("-"), lo = Number(r[0]) || 0, hi = r[1] ? Number(r[1]) : Infinity; if (p.harga < lo || p.harga >= hi) return false; }
       return true;
     });
-    if (f.label) l.splice(0, l.length, ...l.filter(p => p.label === f.label));
+    if (f.label) { const ok = f.label === "New" ? new Set(newArrivals().map(p => p.id)) : null; l.splice(0, l.length, ...l.filter(p => ok ? ok.has(p.id) : p.label === f.label)); }
     if (f.urut === "murah") l.sort((a, b) => a.harga - b.harga); else if (f.urut === "mahal") l.sort((a, b) => b.harga - a.harga);
     else l.sort((a, b) => String(b.dibuat).localeCompare(String(a.dibuat)));
-    $("#count").textContent = t("cat.count", { n: l.length }); $("#ctitle").textContent = f.kat ? t("cat." + f.kat) : t("cat.title");
+    $("#count").textContent = t("cat.count", { n: l.length }); $("#ctitle").textContent = f.label ? t(f.label === "New" ? "cat.new" : "cat." + f.label) : (f.kat ? t("cat." + f.kat) : t("cat.title"));
     $("#grid").innerHTML = l.length ? `<div class="grid">${l.map(pcard).join("")}</div>` : `<div class="empty"><h2>${t("cat.none")}</h2><p>${t("cat.none.d")}</p><button class="btn ghost" id="reset">${t("cat.reset")}</button></div>`;
-    const r = $("#reset"); if (r) r.onclick = () => { $("#fq").value = ""; $("#fkat").value = ""; $("#fharga").value = ""; $("#furut").value = ""; $("#fstok").checked = false; paint(); };
-    const q = []; if (f.q) q.push("q=" + encodeURIComponent(f.q)); if (f.kat) q.push("kat=" + encodeURIComponent(f.kat)); if (f.harga) q.push("harga=" + f.harga); if (f.urut) q.push("urut=" + f.urut); if (f.stok) q.push("stok=1");
+    const r = $("#reset"); if (r) r.onclick = () => { $("#fq").value = ""; $("#fkat").value = ""; $("#fharga").value = ""; $("#furut").value = ""; $("#fstok").checked = false; f.label = ""; paint(); };
+    const q = []; if (f.q) q.push("q=" + encodeURIComponent(f.q)); if (f.kat) q.push("kat=" + encodeURIComponent(f.kat)); if (f.harga) q.push("harga=" + f.harga); if (f.urut) q.push("urut=" + f.urut); if (f.stok) q.push("stok=1"); if (f.label) q.push("label=" + encodeURIComponent(f.label));
     history.replaceState(null, "", "#/produk" + (q.length ? "?" + q.join("&") : "")); S.lastCat = location.hash; markNav();
   }
   ["fq", "fkat", "fharga", "furut", "fstok"].forEach(id => $("#" + id).addEventListener(id === "fq" ? "input" : "change", paint));
@@ -331,7 +343,7 @@ function vDetail(id) {
   show(`<section class="section"><div class="pagehead">${backBtn(S.lastCat || "#/produk", t("d.back"))}</div><div class="detail">
     <div>${galleryHtml(imgList(p), pn(p))}</div>
     <div><h1 style="font-size:1.8rem">${esc(pn(p))}</h1><p class="muted">SKU: ${esc(p.sku)} - ${esc(t("cat." + p.kategori))}</p>
-      <p class="price" style="font-size:1.5rem">${rp(p.harga)}</p><p>${esc(pdsc(p))}</p><div id="opts"></div>
+      <p class="price" style="font-size:1.5rem">${rp(p.harga)}</p>${ratingLine(p, true)}<p>${esc(pdsc(p))}</p><div id="opts"></div>
       <div class="notice"><b>${t("d.shipping")}:</b> ${t("d.shipping.d")}${freeMin() > 0 ? " " + esc(t("annc.free", { min: rp(freeMin()) })) : ""}</div>
       <p class="muted" style="margin:0 0 12px">${t("d.return_h")}</p>
       ${waA(askText, "&#128172; " + t("wa.ask.btn"), "btn ghost")}</div></div>
@@ -386,7 +398,7 @@ function vDetail(id) {
   });
   paint();
   A.reviews(p.id).then(r => {
-    $("#rev").innerHTML = `<p>${r.jumlah ? `<span class="stars">${stars(r.rata_rata)}</span> ${t("d.rating", { r: r.rata_rata, n: r.jumlah })}` : t("d.noreviews")}</p>
+    $("#rev").innerHTML = `<p>${r.jumlah ? `<span class="stars">${stars(r.rata_rata)}</span> ${t("d.rating", { r: r.rata_rata, n: r.jumlah })}` : t("d.noreviews")}${Number(p.terjual) ? ` <span class="dotsep" aria-hidden="true">·</span> ${esc(soldText(p.terjual))}` : ""}</p>
       ${r.ulasan.map(u => `<div class="card" style="margin-bottom:10px"><b>${esc(u.nama)}</b> <span class="stars">${stars(u.rating)}</span> ${u.terverifikasi ? `<span class="pill">${t("d.verified")}</span>` : ""} <span class="muted">${esc(u.tanggal)}</span><p style="margin:6px 0 0">${esc(u.komentar)}</p></div>`).join("")}
       <p class="muted">${t("d.review.hint_h")}</p>`;
   }).catch(e => { $("#rev").innerHTML = notice(t("d.reviews.err") + " " + em(e), "warn"); });
