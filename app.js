@@ -178,11 +178,17 @@ function swatches(p) {
   const names = [...new Set(p.varian.map(v => String(v.warna)))], dot = n => `<i title="${esc(cn(n))}" style="background:${SW[n.toLowerCase().trim()] || "#c9c4bd"}"></i>`;
   return `<div class="sw">${names.slice(0, 5).map(dot).join("")}${names.length > 5 ? `<em>+${names.length - 5}</em>` : ""}</div>`;
 }
+// Harga: bila harga_coret > harga, tampilkan harga coret + persen diskon
+function priceHtml(p) {
+  const c = Number(p.harga_coret) || 0;
+  if (c > p.harga) return `<span class="now">${rp(p.harga)}</span> <s class="old">${rp(c)}</s> <span class="off">-${Math.round((c - p.harga) / c * 100)}%</span>`;
+  return rp(p.harga);
+}
 function pcard(p) {
   const soldout = p.stok_total <= 0, n = imgList(p).length;
   return `<a class="pcard" href="#/produk/${encodeURIComponent(p.id)}" aria-label="${esc(t("card.view", { name: pn(p) }))}">
     <div class="pimg">${imgHtml(p)}${soldout ? `<span class="tag soldout">${t("card.soldout")}</span>` : (p.label ? `<span class="tag">${esc(p.label)}</span>` : "")}${n > 1 ? `<span class="photos">${n} ${t("card.photos")}</span>` : ""}</div>
-    <div class="meta">${swatches(p)}<h3>${esc(pn(p))}</h3><div class="price">${rp(p.harga)}</div>${ratingLine(p)}</div></a>`;
+    <div class="meta">${swatches(p)}<h3>${esc(pn(p))}</h3><div class="price">${priceHtml(p)}</div>${ratingLine(p)}</div></a>`;
 }
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 // Angka terjual ringkas: 1250 -> 1,2 rb
@@ -343,7 +349,7 @@ function vDetail(id) {
   show(`<section class="section"><div class="pagehead">${backBtn(S.lastCat || "#/produk", t("d.back"))}</div><div class="detail">
     <div>${galleryHtml(imgList(p), pn(p))}</div>
     <div><h1 style="font-size:1.8rem">${esc(pn(p))}</h1><p class="muted">SKU: ${esc(p.sku)} - ${esc(t("cat." + p.kategori))}</p>
-      <p class="price" style="font-size:1.5rem">${rp(p.harga)}</p>${ratingLine(p, true)}<p>${esc(pdsc(p))}</p><div id="opts"></div>
+      <p class="price" style="font-size:1.5rem">${priceHtml(p)}</p>${ratingLine(p, true)}<p>${esc(pdsc(p))}</p><div id="opts"></div>
       <div class="notice"><b>${t("d.shipping")}:</b> ${t("d.shipping.d")}${freeMin() > 0 ? " " + esc(t("annc.free", { min: rp(freeMin()) })) : ""}</div>
       <p class="muted" style="margin:0 0 12px">${t("d.return_h")}</p>
       ${waA(askText, "&#128172; " + t("wa.ask.btn"), "btn ghost")}</div></div>
@@ -829,14 +835,37 @@ function returnCard() { // dipakai di dalam halaman Bantuan
     <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#/lacak">${t("rt.cta")}</a>${waA(t("wa.ask.return"), "&#128172; " + t("wa.contact"), "btn ghost")}</div></div>`;
 }
 
+function privacyCard() { // dipakai di dalam halaman Bantuan
+  const en = lang === "en";
+  const items = en ? [
+    "Data we collect: name, WhatsApp number, delivery address, region, and order notes. If you create an account, also your email and saved address.",
+    "We use it to process and ship your order and to contact you about it.",
+    "We do not sell your data. Your name, number, and address are shared with the courier for delivery.",
+    "Order data is stored using Google services. Account passwords are stored as hashes, not as plain text.",
+    "Your browser keeps your cart, preferences, sign-in session, and a random visitor ID for visit statistics.",
+    "Reviews you submit may be shown publicly with the display name you enter.",
+    "To correct or delete your data, contact the admin via WhatsApp."
+  ] : [
+    "Data yang kami kumpulkan: nama, nomor WhatsApp, alamat pengiriman, wilayah, dan catatan pesanan. Jika membuat akun, juga email dan alamat tersimpan.",
+    "Data dipakai untuk memproses dan mengirim pesanan serta menghubungi Anda terkait pesanan.",
+    "Kami tidak menjual data Anda. Nama, nomor, dan alamat diteruskan ke jasa kirim untuk pengiriman.",
+    "Data pesanan disimpan menggunakan layanan Google. Kata sandi akun disimpan dalam bentuk hash, bukan teks asli.",
+    "Browser Anda menyimpan keranjang, preferensi, sesi masuk, dan ID pengunjung acak untuk statistik kunjungan.",
+    "Ulasan yang Anda kirim dapat ditampilkan untuk umum bersama nama tampilan yang Anda isi.",
+    "Untuk memperbaiki atau menghapus data, hubungi admin melalui WhatsApp."
+  ];
+  return `<div class="card" id="privacySection" style="margin-bottom:16px"><h2>${en ? "Buyer privacy" : "Privasi Pembeli"}</h2><ul>${items.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+}
+
 /* ---------- Bantuan (FAQ) ---------- */
 function vInfo(toRetur) {
   const s = S.settings, wa = waNum();
   const contact = [wa ? "WhatsApp: +" + esc(wa) : "", s.email_toko ? "Email: " + esc(s.email_toko) : "", s.jam_operasional ? esc(s.jam_operasional) : ""].filter(Boolean);
   show(`<section class="section narrow">${pageHead(t("nav.help"), { href: "#/" })}<div class="card" style="margin-bottom:16px" id="faqSection">
-    <div class="chips"><button type="button" class="chip" data-go="faqSection">${t("help.faq")}</button><button type="button" class="chip" data-go="returSection">${t("rt.title")}</button><button type="button" class="chip" data-go="contactSection">${t("f.contact")}</button></div>
+    <div class="chips"><button type="button" class="chip" data-go="faqSection">${t("help.faq")}</button><button type="button" class="chip" data-go="returSection">${t("rt.title")}</button><button type="button" class="chip" data-go="privacySection">${lang === "en" ? "Privacy" : "Privasi"}</button><button type="button" class="chip" data-go="contactSection">${t("f.contact")}</button></div>
     ${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<details ${i === 1 ? "open" : ""}><summary><b>${t("faq.q" + i)}</b></summary><p>${t("faq.a" + i)}</p></details>`).join("")}</div>
     ${returnCard()}
+    ${privacyCard()}
     <div class="card" id="contactSection"><h2>${t("f.contact")}</h2>${contact.length ? `<ul>${contact.map(c => `<li>${c}</li>`).join("")}</ul>` : ""}<p>${waA(t("wa.ask.general"), "&#128172; " + t("wa.contact"), "btn")}</p></div></section>`);
   app.onclick = e => { const b = e.target.closest("[data-go]"); if (!b) return; const el = $("#" + b.dataset.go); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
   if (toRetur) setTimeout(() => { const el = $("#returSection"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50);
