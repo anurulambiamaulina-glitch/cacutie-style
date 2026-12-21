@@ -135,8 +135,7 @@ function editProduct(p) {
     <div class="field"><label for="pSku">SKU (unik)</label><input id="pSku" value="${esc(x.sku)}" maxlength="30"></div>
     <div class="field"><label for="pNama">Nama produk</label><input id="pNama" value="${esc(x.nama)}" maxlength="80"></div>
     <div class="field"><label for="pKat">Kategori</label><select id="pKat">${opts(KAT, x.kategori)}</select></div>
-    <div class="field"><label for="pHarga">Harga jual / harga diskon (Rp)</label><input id="pHarga" type="number" min="1000" value="${esc(x.harga)}"></div>
-    <div class="field"><label for="pCoret">Harga coret / harga asli sebelum diskon (Rp, kosongkan bila tidak diskon)</label><input id="pCoret" type="number" min="1000" value="${esc(x.harga_coret || "")}"></div>
+    <div class="field"><label for="pHarga">Harga (Rp)</label><input id="pHarga" type="number" min="1000" value="${esc(x.harga)}"></div>
     <div class="field"><label for="pLabel">Label</label><select id="pLabel">${opts(LABEL, x.label)}</select></div>
     <div class="field"><label for="pRating">Rating tampilan (0 sampai 5, contoh 4.8)</label><input id="pRating" inputmode="decimal" maxlength="4" value="${esc(x.rating || "")}"></div>
     <div class="field"><label for="pSold">Jumlah terjual (angka)</label><input id="pSold" type="number" min="0" value="${esc(x.terjual || "")}"></div>
@@ -157,7 +156,7 @@ function editProduct(p) {
   $("#pImg").addEventListener("change", pairPhotos); pairPhotos();
   $("#pSave").onclick = () => {
     const varian = [...document.querySelectorAll("#vlist .vrow")].map(r => { const i = r.querySelectorAll("input"); return { variant_id: r.dataset.vid, warna: i[0].value.trim(), ukuran: i[1].value.trim(), stok: Number(i[2].value), aktif: i[3].checked }; });
-    const data = { product_id: x.product_id, sku: $("#pSku").value, nama: $("#pNama").value, kategori: $("#pKat").value, harga: Number($("#pHarga").value), harga_coret: $("#pCoret").value, label: $("#pLabel").value, gambar: $("#pImg").value, deskripsi: $("#pDesc").value, ukuran_info: $("#pUk").value, nama_en: $("#pNamaEn").value, deskripsi_en: $("#pDescEn").value, ukuran_info_en: $("#pUkEn").value, rating: $("#pRating").value, terjual: $("#pSold").value, tampil: $("#pShow").checked, varian };
+    const data = { product_id: x.product_id, sku: $("#pSku").value, nama: $("#pNama").value, kategori: $("#pKat").value, harga: Number($("#pHarga").value), label: $("#pLabel").value, gambar: $("#pImg").value, deskripsi: $("#pDesc").value, ukuran_info: $("#pUk").value, nama_en: $("#pNamaEn").value, deskripsi_en: $("#pDescEn").value, ukuran_info_en: $("#pUkEn").value, rating: $("#pRating").value, terjual: $("#pSold").value, tampil: $("#pShow").checked, varian };
     API.busy($("#pSave"), () => call("adminSaveProduct", data)).then(r => { if (r) { dlg.close(); toast("Produk tersimpan.", "ok"); render(); } })
       .catch(e => { $("#pMsg").innerHTML = notice(e.message, "error"); });
   };
