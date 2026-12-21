@@ -181,7 +181,7 @@ function swatches(p) {
 // Harga: bila harga_coret > harga, tampilkan harga coret + persen diskon
 function priceHtml(p) {
   const c = Number(p.harga_coret) || 0;
-  if (c > p.harga) return `<span class="now">${rp(p.harga)}</span> <s class="old">${rp(c)}</s> <span class="off">-${Math.round((c - p.harga) / c * 100)}%</span>`;
+  if (c > p.harga) return `<s class="old">${rp(c)}</s> <span class="now">${rp(p.harga)}</span> <span class="off">-${Math.round((c - p.harga) / c * 100)}%</span>`;
   return rp(p.harga);
 }
 function pcard(p) {
