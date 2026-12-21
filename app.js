@@ -178,11 +178,17 @@ function swatches(p) {
   const names = [...new Set(p.varian.map(v => String(v.warna)))], dot = n => `<i title="${esc(cn(n))}" style="background:${SW[n.toLowerCase().trim()] || "#c9c4bd"}"></i>`;
   return `<div class="sw">${names.slice(0, 5).map(dot).join("")}${names.length > 5 ? `<em>+${names.length - 5}</em>` : ""}</div>`;
 }
+// Harga: bila harga_coret > harga, tampilkan harga coret + persen diskon
+function priceHtml(p) {
+  const c = Number(p.harga_coret) || 0;
+  if (c > p.harga) return `<span class="now">${rp(p.harga)}</span> <s class="old">${rp(c)}</s> <span class="off">-${Math.round((c - p.harga) / c * 100)}%</span>`;
+  return rp(p.harga);
+}
 function pcard(p) {
   const soldout = p.stok_total <= 0, n = imgList(p).length;
   return `<a class="pcard" href="#/produk/${encodeURIComponent(p.id)}" aria-label="${esc(t("card.view", { name: pn(p) }))}">
     <div class="pimg">${imgHtml(p)}${soldout ? `<span class="tag soldout">${t("card.soldout")}</span>` : (p.label ? `<span class="tag">${esc(p.label)}</span>` : "")}${n > 1 ? `<span class="photos">${n} ${t("card.photos")}</span>` : ""}</div>
-    <div class="meta">${swatches(p)}<h3>${esc(pn(p))}</h3><div class="price">${rp(p.harga)}</div>${ratingLine(p)}</div></a>`;
+    <div class="meta">${swatches(p)}<h3>${esc(pn(p))}</h3><div class="price">${priceHtml(p)}</div>${ratingLine(p)}</div></a>`;
 }
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 // Angka terjual ringkas: 1250 -> 1,2 rb
@@ -343,7 +349,7 @@ function vDetail(id) {
   show(`<section class="section"><div class="pagehead">${backBtn(S.lastCat || "#/produk", t("d.back"))}</div><div class="detail">
     <div>${galleryHtml(imgList(p), pn(p))}</div>
     <div><h1 style="font-size:1.8rem">${esc(pn(p))}</h1><p class="muted">SKU: ${esc(p.sku)} - ${esc(t("cat." + p.kategori))}</p>
-      <p class="price" style="font-size:1.5rem">${rp(p.harga)}</p>${ratingLine(p, true)}<p>${esc(pdsc(p))}</p><div id="opts"></div>
+      <p class="price" style="font-size:1.5rem">${priceHtml(p)}</p>${ratingLine(p, true)}<p>${esc(pdsc(p))}</p><div id="opts"></div>
       <div class="notice"><b>${t("d.shipping")}:</b> ${t("d.shipping.d")}${freeMin() > 0 ? " " + esc(t("annc.free", { min: rp(freeMin()) })) : ""}</div>
       <p class="muted" style="margin:0 0 12px">${t("d.return_h")}</p>
       ${waA(askText, "&#128172; " + t("wa.ask.btn"), "btn ghost")}</div></div>
